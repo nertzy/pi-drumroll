@@ -2,6 +2,8 @@
   "config": {
     "MD013": false,
     // Changelog sections repeat "Added"/"Changed" under each release.
-    "MD024": { "siblings_only": true }
+    "MD024": { "siblings_only": true },
+    // Allow GitHub theme-aware <picture> embeds in README.md.
+    "MD033": { "allowed_elements": ["picture", "source", "img"] }
   }
 }
