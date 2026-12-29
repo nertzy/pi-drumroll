@@ -4,6 +4,24 @@ Animated running-state backgrounds for pending tool calls in [Pi](https://github
 
 While a tool call is still executing, `pi-drumroll` gently animates its `toolPendingBg` box using truecolor ANSI backgrounds derived from your active Pi theme (`toolPendingBg` mixed toward `accent`). Once the tool settles, the animation stops and the box renders statically with `toolSuccessBg` or `toolErrorBg`.
 
+## Preview
+
+### `pulse` (default)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="preview/pulse-dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="preview/pulse-light.gif">
+  <img alt="Animated pulse background on a pending Pi tool call above a settled tool call" src="preview/pulse-dark.gif" width="540">
+</picture>
+
+### `sheen`
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="preview/sheen-dark.gif">
+  <source media="(prefers-color-scheme: light)" srcset="preview/sheen-light.gif">
+  <img alt="Animated diagonal sheen background sweeping across a pending Pi tool call" src="preview/sheen-dark.gif" width="540">
+</picture>
+
 ## Install
 
 `pi-drumroll` is not published to npm yet. Install from GitHub at a pinned commit or load a local checkout directly:
