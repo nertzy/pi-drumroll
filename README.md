@@ -24,10 +24,8 @@ While a tool call is still executing, `pi-drumroll` gently animates its `toolPen
 
 ## Install
 
-`pi-drumroll` is not published to npm yet. Install from GitHub at a pinned commit or load a local checkout directly:
-
 ```sh
-pi install https://github.com/nertzy/pi-drumroll
+pi install npm:pi-drumroll
 ```
 
 Or try it in a single session from a local clone:
