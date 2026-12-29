@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "56 8 * * 5" # Friday 08:56 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - run: npm run lint:biome
+      - run: npm run lint:markdown
+      - uses: jdx/arbitre@5af0583c9b2d2fa84da88c0fa459e941abdee12b # v3.2.0
+        with:
+          strict-exit: true
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        node-version: [24.x, 26.x]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run pack:check
+      - name: Smoke-test the packed extension
+        shell: bash
+        run: |
+          tarball=$(npm pack --json | node -e \
+            "let input=''; process.stdin.on('data', chunk => input += chunk); process.stdin.on('end', () => { const data = JSON.parse(input); console.log((Array.isArray(data) ? data[0] : Object.values(data)[0]).filename); })")
+          smoke_dir=$(mktemp -d)
+          trap 'rm -rf "$smoke_dir" "$tarball"' EXIT
+          mkdir -p "$smoke_dir/pkg"
+          tar -xzf "$tarball" -C "$smoke_dir/pkg" --strip-components=1
+          ln -s "$PWD/node_modules" "$smoke_dir/pkg/node_modules"
+          node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { resolve } from "node:path";
+            import { discoverAndLoadExtensions } from "@earendil-works/pi-coding-agent";
+
+            const extensionPath = resolve(process.argv[1], "extension.ts");
+            const loaded = await discoverAndLoadExtensions([extensionPath], process.cwd());
+            assert.deepEqual(loaded.errors, []);
+            const extension = loaded.extensions.find(
+              candidate => candidate.resolvedPath === extensionPath,
+            );
+            assert.ok(extension, "pi-drumroll extension should load");
+            assert.ok(extension.commands.has("drumroll"), "/drumroll command should register");
+          ' "$smoke_dir/pkg"
