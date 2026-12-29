@@ -6,6 +6,7 @@ import {
   DEFAULT_DARK_TINT,
   DEFAULT_LIGHT_TINT,
   MAX_TINT,
+  PULSE_PERIOD_SECONDS,
   parseDrumrollConfig,
   pulseFactor,
   resolveDrumrollPalette,
@@ -80,8 +81,10 @@ describe("resolveDrumrollPalette", () => {
 });
 
 describe("animation curves", () => {
-  it("keeps pulseFactor within [0, 1] and starts at base", () => {
+  it("completes one full pulseFactor cycle over PULSE_PERIOD_SECONDS", () => {
     assert.equal(pulseFactor(0), 0);
+    assert.ok(Math.abs(pulseFactor(PULSE_PERIOD_SECONDS / 2) - 1) < 1e-12);
+    assert.ok(Math.abs(pulseFactor(PULSE_PERIOD_SECONDS)) < 1e-12);
     for (let t = 0; t < 5; t += 0.1) {
       const f = pulseFactor(t);
       assert.ok(f >= 0 && f <= 1);

@@ -6,12 +6,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
+import { parseColor, Text } from "@earendil-works/pi-tui";
 import {
   DrumrollBox,
   type DrumrollController,
   type DrumrollRenderContext,
   type DrumrollStyle,
+  PULSE_PERIOD_SECONDS,
+  SHEEN_PERIOD_SECONDS,
 } from "../src/index.ts";
 
 const execFileAsync = promisify(execFile);
@@ -79,20 +81,23 @@ function bgAnsi(hex: string): string {
 type Palette = (typeof PALETTES)[keyof typeof PALETTES];
 
 function makeTheme(palette: Palette): Theme {
-  const colors: Record<string, string> = {
+  const hexColors: Record<string, string> = {
     toolPendingBg: palette.toolPendingBg,
     toolSuccessBg: palette.toolSuccessBg,
     toolErrorBg: palette.toolErrorBg,
     accent: palette.accent,
   };
+  const colors = Object.fromEntries(
+    Object.entries(hexColors).map(([key, hex]) => [key, parseColor(hex)]),
+  );
   return {
     appearance: palette.appearance,
     colors,
     getColorMode: () => "truecolor",
     bg: (name: string, text: string) =>
-      `${bgAnsi(colors[name] ?? palette.bg)}${text}\x1b[49m`,
+      `${bgAnsi(hexColors[name] ?? palette.bg)}${text}\x1b[49m`,
     fg: (name: string, text: string) =>
-      `${fgAnsi(colors[name] ?? palette.fg)}${text}\x1b[39m`,
+      `${fgAnsi(hexColors[name] ?? palette.fg)}${text}\x1b[39m`,
     bold: (text: string) => `\x1b[1m${text}\x1b[22m`,
   } as unknown as Theme;
 }
@@ -212,7 +217,8 @@ async function renderGif(
 ): Promise<string> {
   const palette = PALETTES[mode];
   const theme = makeTheme(palette);
-  const periodSeconds = style === "pulse" ? (2 * Math.PI) / 2.6 : 1 / 0.45;
+  const periodSeconds =
+    style === "pulse" ? PULSE_PERIOD_SECONDS : SHEEN_PERIOD_SECONDS;
   const frameCount = Math.round(periodSeconds * FPS);
 
   let currentTimeMs = 0;
@@ -284,7 +290,7 @@ async function renderGif(
       "-i",
       inputPattern,
       "-vf",
-      "palettegen=max_colors=128:stats_mode=full",
+      "palettegen=max_colors=256:stats_mode=diff",
       palettePath,
     ]);
     await execFileAsync("ffmpeg", [

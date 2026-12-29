@@ -1,5 +1,5 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { colorToRgb } from "@earendil-works/pi-tui";
+import { colorToRgb, parseColor } from "@earendil-works/pi-tui";
 import { lerpRgb, type Rgb } from "./ansi.ts";
 
 export type DrumrollStyle = "pulse" | "sheen" | "off";
@@ -19,6 +19,9 @@ export const DEFAULT_DARK_TINT = 0.1;
 export const DEFAULT_LIGHT_TINT = 0.08;
 export const MAX_TINT = 0.5;
 export const FRAME_INTERVAL_MS = 40;
+export const PULSE_ANGULAR_VELOCITY = 3.5;
+export const PULSE_PERIOD_SECONDS = (2 * Math.PI) / PULSE_ANGULAR_VELOCITY;
+export const SHEEN_PERIOD_SECONDS = 2.2;
 
 export function parseDrumrollStyle(value: unknown): DrumrollStyle | undefined {
   if (value === "pulse" || value === "sheen" || value === "off") {
@@ -49,12 +52,20 @@ export function parseDrumrollConfig(value: unknown): Partial<DrumrollConfig> {
   return {};
 }
 
+function toRgb(value: unknown): Rgb | undefined {
+  if (typeof value === "string") {
+    const parsed = parseColor(value);
+    return parsed ? colorToRgb(parsed) : undefined;
+  }
+  return colorToRgb(value as Parameters<typeof colorToRgb>[0]);
+}
+
 export function resolveDrumrollPalette(
   theme: Theme,
   customTint?: number,
 ): DrumrollPalette {
-  const baseRgb = colorToRgb(theme.colors.toolPendingBg);
-  const accentRgb = colorToRgb(theme.colors.accent);
+  const baseRgb = toRgb(theme.colors.toolPendingBg);
+  const accentRgb = toRgb(theme.colors.accent);
   const fallbackBase: Rgb =
     theme.appearance === "light"
       ? { r: 0xf2, g: 0xf0, b: 0xe5 }
@@ -84,7 +95,7 @@ export function resolveDrumrollPalette(
  * Smooth breathing curve in [0, 1] with a ~1.8s cycle.
  */
 export function pulseFactor(elapsedSeconds: number): number {
-  return 0.5 - 0.5 * Math.cos(elapsedSeconds * 3.5);
+  return 0.5 - 0.5 * Math.cos(elapsedSeconds * PULSE_ANGULAR_VELOCITY);
 }
 
 /**
@@ -96,8 +107,9 @@ export function sheenFactor(
   row: number,
   width: number,
 ): number {
-  const cycle = 2.2;
-  const sweep = ((elapsedSeconds % cycle) / cycle) * 1.9 - 0.45;
+  const sweep =
+    ((elapsedSeconds % SHEEN_PERIOD_SECONDS) / SHEEN_PERIOD_SECONDS) * 1.9 -
+    0.45;
   const u = col / Math.max(1, width) - row * 0.06;
   const dist = (u - sweep) / 0.14;
   return Math.exp(-(dist * dist));

@@ -7,11 +7,13 @@ export {
   type DrumrollStyle,
   FRAME_INTERVAL_MS,
   MAX_TINT,
+  PULSE_PERIOD_SECONDS,
   parseDrumrollConfig,
   parseDrumrollStyle,
   parseDrumrollTint,
   pulseFactor,
   resolveDrumrollPalette,
+  SHEEN_PERIOD_SECONDS,
   sheenFactor,
 } from "./animation.ts";
 export { lerpRgb, paintPerCellBg, type Rgb, rgbBgAnsi } from "./ansi.ts";
